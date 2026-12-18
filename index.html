@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Diário do corpo</title>
-<meta name="claude:search" content="Diário de saúde em cinco abas com calendário e checklist: atividade física (academia, muay thai, forró) com campo para link do Gymrats, banheiro (xixi, cocô, escala de Bristol, água, alimentos), ciclo menstrual com previsão agenda de exames, consultas e fisioterapia do punho e controle de remédios com horários. Visual limpo, pensado para celular.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F1F4F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E151B" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diário do corpo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="claude:search" content="Diário de saúde em cinco abas com calendário e checklist: atividades físicas livres (academia, muay thai, forró, fisioterapia) com campo para link do Gymrats, banheiro (xixi, cocô, escala de Bristol, água, alimentos), ciclo menstrual com previsão agenda de exames, consultas e fisioterapia e controle de remédios com horários. Visual limpo, pensado para celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +24,7 @@
 :root[data-theme="dark"]{--bg:#0E151B;--sf:#17212A;--ink:#E9EFF3;--mut:#9AABB8;--ln:#2A3844;--c-mov:#7C9BFF;--c-ban:#E8A04A;--c-cic:#F07AA0;--c-sau:#4FD0BD;--c-med:#B79CFF;--warn:#F0A25A;--ok:#5CCB84;--bad:#FF8080;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--fb);-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--fb);-webkit-text-size-adjust:100%}
 h1,h2,h3{font-family:var(--fd);margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -153,7 +162,7 @@ ul{margin:0;padding:0}
 </div></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <style>dialog{border:1px solid var(--ln);border-radius:16px;background:var(--sf);color:var(--ink);padding:16px;width:min(520px,calc(100% - 32px))}dialog::backdrop{background:rgba(0,0,0,.55)}dialog h3{font-size:18px;margin-bottom:6px}</style>
-<dialog id="dlg" aria-labelledby="dlgT"><h3 id="dlgT">Cópia de segurança</h3><p class="mut">Gerar copia todos os seus registros como texto. Guarde em um lugar seguro, como notas ou e-mail. Importar substitui os dados deste aparelho pelo texto colado.</p><textarea id="bk" rows="6" spellcheck="false" aria-label="Texto da cópia de segurança" style="margin:10px 0;font-size:13px"></textarea><p id="bkmsg" class="note" role="status" style="margin:0 0 10px"></p><div class="row"><button class="btn pri" style="--ac:var(--c-mov)" data-a="bkExp">Gerar e copiar</button><button class="btn" id="bkImp" data-a="bkImp">Importar texto colado</button><button class="btn" data-a="bkClose">Fechar</button></div></dialog>
+<dialog id="dlg" aria-labelledby="dlgT"><h3 id="dlgT">Cópia de segurança</h3><p class="mut">Gerar copia todos os seus registros como texto. Guarde em um lugar seguro, como notas ou e-mail. Importar substitui os dados deste aparelho pelo texto colado.</p><textarea id="bk" rows="6" spellcheck="false" aria-label="Texto da cópia de segurança" style="margin:10px 0;font-size:16px"></textarea><p id="bkmsg" class="note" role="status" style="margin:0 0 10px"></p><div class="row"><button class="btn pri" style="--ac:var(--c-mov)" data-a="bkExp">Gerar e copiar</button><button class="btn" id="bkImp" data-a="bkImp">Importar texto colado</button><button class="btn" data-a="bkClose">Fechar</button></div></dialog>
 
 <script>
 "use strict";
@@ -173,11 +182,22 @@ const fmtShort=s=>{const d=parse(s);return parse(s).toLocaleDateString('pt-BR',{
 const rel=s=>{const n=diff(today(),s);return n===0?'Hoje':n===1?'Amanhã':n===-1?'Ontem':n>0?'Em '+n+' dias':'Há '+(-n)+' dias'};
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 
-const DEF={actTypes:['Academia','Muay thai','Forró','Corrida','Caminhada'],gymrats:'',waterGoal:8,waterEvery:0,cycleLen:28,
- physio:[{id:'p1',n:'Alongamento dos flexores do punho'},{id:'p2',n:'Extensão do punho com elástico'},{id:'p3',n:'Fortalecimento de preensão (bolinha)'},{id:'p4',n:'Mobilidade e círculos de punho'}]};
+const DEF={actTypes:['Academia','Muay thai','Forró','Corrida','Caminhada','Fisioterapia'],gymrats:'',waterGoal:8,waterEvery:0,cycleLen:28,
+ physio:[],physioName:'Fisioterapia'};
 const LS='diario-do-corpo-v1';
 let S={days:{},appts:{},meds:{},settings:JSON.parse(JSON.stringify(DEF))};
 try{const l=JSON.parse(localStorage.getItem(LS));if(l&&l.days){S.days=l.days;S.appts=l.appts||{};S.meds=l.meds||{};S.settings=Object.assign({},DEF,l.settings||{})}}catch(e){}
+function migrate(){
+  const st=S.settings;if(st.mig2)return false;
+  const hasP=Object.values(S.days).some(d=>d.physio);
+  const L=st.physio||[];
+  if(!hasP&&L.length===4&&L.every((e,i)=>e.id==='p'+(i+1)))st.physio=[];
+  st.physioOn=hasP||(st.physio||[]).length>0;
+  if(!st.actTypes.includes('Fisioterapia'))st.actTypes.push('Fisioterapia');
+  if(!st.physioName)st.physioName='Fisioterapia';
+  st.mig2=true;return true;
+}
+migrate();
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}schedNative()};
 
 let tab=(location.hash||'').slice(1);
@@ -224,7 +244,7 @@ async function initDb(){
       const meds={};m.docs.forEach(x=>{meds[x.id]=x.data()});
       S.days=JSON.parse(JSON.stringify(days));S.appts=JSON.parse(JSON.stringify(appts));S.meds=JSON.parse(JSON.stringify(meds));
       S.settings=Object.assign({},DEF,s.exists?JSON.parse(JSON.stringify(s.data())):{});
-      saveLocal();render();
+      if(migrate())q('set','main');saveLocal();render();
     }else{
       Object.keys(S.days).forEach(k=>q('day',k));Object.keys(S.appts).forEach(k=>q('appt',k));Object.keys(S.meds).forEach(k=>q('med',k));q('set','main');
     }
@@ -373,17 +393,19 @@ function vSau(){
   const row=a=>'<li class="it'+(a.done?' done':'')+'">'+ck(a.done,'apTgl',a.id,'Marcar '+a.title+' como feito')+'<div class="it-b"><strong>'+esc(a.title)+'</strong><span class="mut">'+ATYPE[a.type]+' · '+esc(fmtShort(a.date))+(a.time?' '+esc(a.time):'')+(a.place?' · '+esc(a.place):'')+'</span></div>'+(!a.done&&a.date<t0?'<span class="tag bad">Atrasado</span>':'')+'<button class="ib x" data-a="apDel" data-id="'+a.id+'" aria-label="Remover '+esc(a.title)+'">×</button></li>';
   return calHTML(ds=>{
     const a=apptList().filter(x=>x.date===ds);const dots=a.map(x=>({c:'var(--ac)',o:!x.done}));
-    const full=(S.settings.physio||[]).length&&physioDone(ds)>=(S.settings.physio||[]).length;
+    const full=S.settings.physioOn&&(S.settings.physio||[]).length&&physioDone(ds)>=(S.settings.physio||[]).length;
     return {dots,t:full?'color-mix(in srgb,var(--ac) 16%,transparent)':null};
-  },'<span><b></b>Feito</span><span><b class="o"></b>A fazer</span><span><b class="f" style="background:color-mix(in srgb,var(--ac) 30%,transparent)"></b>Exercícios do punho completos</span>')
-  +'<section class="card">'+dayHead()+'<div class="sub" style="margin-top:0">Fisioterapia do punho<span class="mut">'+nd+' de '+L.length+(st?' · '+st+(st===1?' dia seguido':' dias seguidos'):'')+'</span></div>'
-  +(L.length?'<ul>'+L.map(e=>'<li class="it'+(ex[e.id]?' done':'')+'">'+ck(ex[e.id],'exTgl',e.id,'Marcar '+e.n+' como feito')+'<div class="it-b"><strong>'+esc(e.n)+'</strong></div><button class="ib x" data-a="exDel" data-id="'+e.id+'" aria-label="Remover exercício '+esc(e.n)+'">×</button></li>').join('')+'</ul>':'<p class="mut">Adicione os exercícios que o fisioterapeuta passou.</p>')
-  +'<form class="row" data-form="ex" style="margin-top:6px"><input name="n" maxlength="80" placeholder="Novo exercício" aria-label="Novo exercício"><button class="btn" type="submit">Adicionar</button></form><p class="note">Lista inicial de exemplo. Troque pelos exercícios do seu tratamento.</p>'
-  +'<div class="sub">Dor no punho hoje<span class="mut">0 sem dor, 10 pior dor</span></div><div class="pain"><input type="range" min="0" max="10" step="1" data-f="pain" value="'+pain+'" aria-label="Dor no punho de 0 a 10"><output id="painv">'+pain+'</output></div>'
-  +'<div class="strip" aria-hidden="true" style="height:48px">'+pb+'</div><p class="note">Dor dos últimos 7 dias.</p>'
-  +'<div class="sub">Como foi</div><textarea data-f="pnote" maxlength="300" placeholder="Sensações, evolução, o que melhorou" aria-label="Anotação da fisioterapia">'+esc(P0.note||'')+'</textarea></section>'
-  +'<section class="card"><div class="sub" style="margin-top:0">Neste dia<span class="mut">'+items.length+(items.length===1?' item':' itens')+'</span></div>'+(items.length?'<ul>'+items.map(row).join('')+'</ul>':'<p class="mut">Nada agendado para este dia.</p>')
+  },'<span><b></b>Feito</span><span><b class="o"></b>A fazer</span><span><b class="f" style="background:color-mix(in srgb,var(--ac) 30%,transparent)"></b>Checklist de exercícios completo</span>')
+  +'<section class="card">'+dayHead()+'<div class="sub" style="margin-top:0">Neste dia<span class="mut">'+items.length+(items.length===1?' item':' itens')+'</span></div>'+(items.length?'<ul>'+items.map(row).join('')+'</ul>':'<p class="mut">Nada agendado para este dia.</p>')
   +'<div class="sub">Agendar</div><form data-form="appt" class="row"><select name="type" aria-label="Tipo" style="flex:0 0 140px"><option value="exame">Exame</option><option value="consulta">Consulta</option><option value="fisio">Fisioterapia</option></select><input name="title" required maxlength="80" placeholder="Ex.: Hemograma, ortopedista" aria-label="Nome"><input name="date" type="date" required value="'+sel+'" aria-label="Data" style="flex:0 0 150px"><input name="time" type="time" aria-label="Horário" style="flex:0 0 120px"><input name="place" maxlength="80" placeholder="Local (opcional)" aria-label="Local"><button class="btn pri" type="submit">Agendar</button></form></section>'
+  +(S.settings.physioOn?'<section class="card"><div class="sub" style="margin-top:0">'+esc(S.settings.physioName||'Fisioterapia')+'<span class="mut">'+nd+' de '+L.length+(st?' · '+st+(st===1?' dia seguido':' dias seguidos'):'')+'</span></div>'
+  +(L.length?'<ul>'+L.map(e=>'<li class="it'+(ex[e.id]?' done':'')+'">'+ck(ex[e.id],'exTgl',e.id,'Marcar '+e.n+' como feito')+'<div class="it-b"><strong>'+esc(e.n)+'</strong></div><button class="ib x" data-a="exDel" data-id="'+e.id+'" aria-label="Remover exercício '+esc(e.n)+'">×</button></li>').join('')+'</ul>':'<p class="mut">Adicione os exercícios que você precisa fazer.</p>')
+  +'<form class="row" data-form="ex" style="margin-top:6px"><input name="n" maxlength="80" placeholder="Novo exercício" aria-label="Novo exercício"><button class="btn" type="submit">Adicionar</button></form>'
+  +'<div class="sub">Dor ou desconforto hoje<span class="mut">0 sem dor, 10 pior dor</span></div><div class="pain"><input type="range" min="0" max="10" step="1" data-f="pain" value="'+pain+'" aria-label="Dor ou desconforto de 0 a 10"><output id="painv">'+pain+'</output></div>'
+  +'<div class="strip" aria-hidden="true" style="height:48px">'+pb+'</div><p class="note">Últimos 7 dias.</p>'
+  +'<div class="sub">Como foi</div><textarea data-f="pnote" maxlength="300" placeholder="Sensações, evolução, o que melhorou" aria-label="Anotação do dia">'+esc(P0.note||'')+'</textarea>'
+  +'<label class="mut" style="display:block;margin-top:12px">Nome deste checklist<input data-f="physioName" maxlength="40" value="'+esc(S.settings.physioName||'Fisioterapia')+'"></label><button class="btn" data-a="physioOff" style="margin-top:10px">Desativar checklist</button></section>'
+  :'<section class="card"><div class="sub" style="margin-top:0">Checklist de exercícios<span class="mut">Opcional</span></div><p class="mut" style="margin:0 0 10px">Para fisioterapia ou reabilitação de qualquer parte do corpo. Você escolhe o nome e os exercícios.</p><button class="btn" data-a="physioOn">Ativar checklist</button></section>')
   +'<section class="card"><div class="sub" style="margin-top:0">A fazer<span class="mut">'+pend.length+'</span></div>'+(pend.length?'<ul>'+pend.map(row).join('')+'</ul>':'<p class="mut">Nada pendente.</p>')
   +(dn.length?'<div class="sub">Feitos recentemente</div><ul>'+dn.map(row).join('')+'</ul>':'')+'</section>';
 }
@@ -490,6 +512,8 @@ const A={
   medTgl:el=>{const D=dd();D.med=D.med||{};const k=el.dataset.id;if(D.med[k])delete D.med[k];else D.med[k]=sel===today()?nowHM():'1';touch()},
   medAct:el=>{const m=S.meds[el.dataset.id];if(m){m.active=m.active===false;saveMed(m.id)}},
   medDel:el=>{const id=el.dataset.id;delete S.meds[id];saveMed(id)},
+  physioOn:()=>{S.settings.physioOn=true;saveSet()},
+  physioOff:()=>{S.settings.physioOn=false;saveSet()},
   dados:()=>{$('#bk').value='';$('#bkmsg').textContent='';bkArm=false;$('#bkImp').textContent='Importar texto colado';try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}},
   bkClose:()=>{try{$('#dlg').close()}catch(e){$('#dlg').removeAttribute('open')}},
   bkExp:()=>{
@@ -542,6 +566,7 @@ document.addEventListener('change',e=>{
     S.settings.waterEvery=+v;lastWater=Date.now();saveSet();
     if(+v){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(_){}toast('Lembrete de água ligado')}
   }
+  else if(k==='physioName'){S.settings.physioName=v.trim()||'Fisioterapia';saveSet()}
   else if(k==='cycleLen'){S.settings.cycleLen=Math.min(45,Math.max(21,+v||28));saveSet()}
   else if(k==='cnote'){const D=dd();D.cnote=v;saveLocal();q('day',sel)}
   else if(k==='pnote'){const D=dd();D.physio=D.physio||{};D.physio.note=v;saveLocal();q('day',sel)}
@@ -613,6 +638,7 @@ window.addEventListener('hashchange',()=>{const t=(location.hash||'').slice(1);i
 render();
 initDb();
 schedNative();
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 </script>
 </body>
 </html>
