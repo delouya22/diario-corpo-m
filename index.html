@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="claude:search" content="Diário de saúde em cinco abas com calendário e checklist: atividades físicas livres (academia, muay thai, forró, fisioterapia) com campo para link do Gymrats, banheiro (xixi, cocô, escala de Bristol, água, alimentos), ciclo menstrual com previsão agenda de exames, consultas e fisioterapia e controle de remédios com horários. Visual limpo, pensado para celular.">
+<meta name="claude:search" content="Diário de saúde em cinco abas com calendário e checklist: atividades físicas livres (academia, muay thai, forró, fisioterapia) cada uma com a sua lista de exercícios com campo para link do Gymrats, banheiro (xixi, cocô, escala de Bristol, água, alimentos), ciclo menstrual com previsão agenda de exames, consultas e fisioterapia e controle de remédios com horários. Visual limpo, pensado para celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -130,6 +130,17 @@ ul{margin:0;padding:0}
 .st .mut{font-size:12px}
 </style>
 <style>
+.ss{border:1px solid var(--ln);border-radius:14px;padding:8px 10px 10px;margin-top:10px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.ss ul{padding-left:6px}
+.det{min-height:36px;padding:6px 10px;font-size:15px;margin-top:4px;background:var(--sf)}
+details.tp{border-top:1px solid var(--ln);padding:2px 0 10px}
+details.tp summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}
+details.tp summary::-webkit-details-marker{display:none}
+details.tp summary::after{content:"›";font-size:22px;color:var(--mut);transition:transform .15s;margin-left:6px}
+details.tp[open] summary::after{transform:rotate(90deg)}
+details.tp summary .mut{margin-left:auto}
+</style>
+<style>
 .bs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 .bc{position:relative;display:block}
 .bc input{position:absolute;opacity:0;inset:0;width:100%;height:100%;min-height:0;cursor:pointer}
@@ -188,7 +199,13 @@ const LS='diario-do-corpo-v1';
 let S={days:{},appts:{},meds:{},settings:JSON.parse(JSON.stringify(DEF))};
 try{const l=JSON.parse(localStorage.getItem(LS));if(l&&l.days){S.days=l.days;S.appts=l.appts||{};S.meds=l.meds||{};S.settings=Object.assign({},DEF,l.settings||{})}}catch(e){}
 function migrate(){
-  const st=S.settings;if(st.mig2)return false;
+  const st=S.settings;let ch=false;
+  if(!st.actEx)st.actEx={};
+  if(!st.mig3){
+    if((st.physio||[]).length){st.actEx['Fisioterapia']=(st.actEx['Fisioterapia']||[]).concat(st.physio);st.physio=[]}
+    st.mig3=true;ch=true;
+  }
+  if(st.mig2)return ch;
   const hasP=Object.values(S.days).some(d=>d.physio);
   const L=st.physio||[];
   if(!hasP&&L.length===4&&L.every((e,i)=>e.id==='p'+(i+1)))st.physio=[];
@@ -323,14 +340,26 @@ function vMov(){
     n+=dn.length;min+=dn.reduce((s,x)=>s+(+x.min||0),0);
     wk+='<div><i class="'+(dn.length?'d':a.length?'p':'')+'"></i>'+w+'</div>';
   });
-  const list=acts.length?'<ul>'+acts.map(a=>'<li class="it'+(a.done?' done':'')+'">'+ck(a.done,'actTgl',a.id,'Marcar '+a.type+' como feito')+'<div class="it-b"><strong>'+esc(a.type)+'</strong><span class="mut">'+(a.min?esc(a.min)+' min':'Sem duração')+(a.note?' · '+esc(a.note):'')+(a.done?' · feito':' · planejado')+'</span></div><button class="ib x" data-a="actDel" data-id="'+a.id+'" aria-label="Remover '+esc(a.type)+'">×</button></li>').join('')+'</ul>':'<p class="mut">Nada neste dia ainda. Adicione abaixo, marque como feito quando terminar.</p>';
+  const exOf=t=>(S.settings.actEx||{})[t]||[];
+  const sess=a=>{
+    const L=exOf(a.type),ex=a.ex||{},nd=L.filter(e=>ex[e.id]&&ex[e.id].d).length;
+    return '<article class="ss"><div class="it" style="border:0;padding:0">'+ck(a.done,'actTgl',a.id,'Marcar '+a.type+' como feito')+'<div class="it-b"><strong>'+esc(a.type)+'</strong><span class="mut">'+(a.min?esc(a.min)+' min':'Sem duração')+(L.length?' · '+nd+' de '+L.length+' exercícios':'')+(a.note?' · '+esc(a.note):'')+(a.done?' · feito':' · planejado')+'</span></div><button class="ib x" data-a="actDel" data-id="'+a.id+'" aria-label="Remover '+esc(a.type)+'">×</button></div>'
+    +(L.length?'<ul>'+L.map(e=>{const x=ex[e.id]||{};return '<li class="it'+(x.d?' done':'')+'"><button class="ck" role="checkbox" aria-checked="'+(!!x.d)+'" data-a="sxTgl" data-s="'+a.id+'" data-id="'+e.id+'" aria-label="Marcar '+esc(e.n)+' como feito"></button><div class="it-b"><strong>'+esc(e.n)+'</strong><input class="det" data-f="sxDet" data-s="'+a.id+'" data-id="'+e.id+'" value="'+esc(x.t||'')+'" maxlength="60" placeholder="Séries, carga, observação" aria-label="Detalhes de '+esc(e.n)+'"></div></li>'}).join('')+'</ul>':'<p class="note" style="margin:0">Esta atividade ainda não tem exercícios. Adicione abaixo.</p>')
+    +'<form class="row" data-form="actEx"><input type="hidden" name="type" value="'+esc(a.type)+'"><input name="n" maxlength="60" placeholder="Novo exercício" aria-label="Novo exercício de '+esc(a.type)+'"><button class="btn" type="submit">Adicionar</button></form></article>';
+  };
+  const list=acts.length?acts.map(sess).join(''):'<p class="mut">Nada neste dia ainda. Adicione abaixo, marque como feito quando terminar.</p>';
   return '<section class="card"><div class="gl"><h3>Gymrats</h3>'+(ok?'<a class="btn pri" href="'+esc(gl)+'" target="_blank" rel="noopener noreferrer">Abrir Gymrats</a>':'')+'</div><form class="row" data-form="gym"><input name="url" type="url" inputmode="url" placeholder="Cole aqui o link (https://...)" value="'+esc(gl)+'" aria-label="Link do Gymrats"><button class="btn" type="submit">Salvar</button></form></section>'
   +'<section class="card"><div class="sub" style="margin-top:0">Esta semana<span class="mut">'+n+(n===1?' treino':' treinos')+' · '+min+' min</span></div><div class="week" aria-hidden="true">'+wk+'</div></section>'
   +calHTML(ds=>{const a=dayOf(ds).act||[];return {dots:a.map(x=>({c:'var(--ac)',o:!x.done}))}},'<span><b></b>Feito</span><span><b class="o"></b>Planejado</span>')
   +'<section class="card">'+dayHead()+list
   +'<div class="sub">Adicionar atividade</div><form class="row" data-form="act"><select name="type" aria-label="Tipo de atividade">'+S.settings.actTypes.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select><input name="min" type="number" min="1" max="600" inputmode="numeric" placeholder="Minutos" aria-label="Minutos"><input name="note" maxlength="80" placeholder="Observação (opcional)" aria-label="Observação"><button class="btn pri" type="submit">Adicionar</button></form>'
-  +'<div class="sub">Seus tipos de atividade</div><div class="chips">'+S.settings.actTypes.map(t=>'<span class="chip" style="cursor:default">'+esc(t)+'<button class="ib x" style="min-width:28px;min-height:28px;font-size:16px;padding:0" data-a="typeDel" data-id="'+esc(t)+'" aria-label="Remover tipo '+esc(t)+'">×</button></span>').join('')+'</div>'
-  +'<form class="row" data-form="actType" style="margin-top:8px"><input name="n" maxlength="30" placeholder="Novo tipo (ex.: Pilates)" aria-label="Novo tipo de atividade"><button class="btn" type="submit">Criar tipo</button></form></section>';
+  +'</section>'
+  +'<section class="card"><h3>Exercícios por atividade</h3><p class="mut" style="margin:0 0 6px">Cada atividade tem a sua própria lista. Ela vira um checklist dentro de cada sessão.</p>'
+  +S.settings.actTypes.map(t=>{const L=exOf(t);return '<details class="tp"><summary><strong>'+esc(t)+'</strong><span class="mut">'+L.length+(L.length===1?' exercício':' exercícios')+'</span></summary>'
+    +(L.length?'<ul>'+L.map(e=>'<li class="it"><div class="it-b"><strong>'+esc(e.n)+'</strong></div><button class="ib x" data-a="exListDel" data-t="'+esc(t)+'" data-id="'+e.id+'" aria-label="Remover '+esc(e.n)+'">×</button></li>').join('')+'</ul>':'<p class="note" style="margin:4px 0 8px">Nenhum exercício ainda.</p>')
+    +'<form class="row" data-form="actEx"><input type="hidden" name="type" value="'+esc(t)+'"><input name="n" maxlength="60" placeholder="Novo exercício" aria-label="Novo exercício de '+esc(t)+'"><button class="btn" type="submit">Adicionar</button></form>'
+    +'<button class="btn" style="margin-top:8px" data-a="typeDel" data-id="'+esc(t)+'">Remover atividade '+esc(t)+'</button></details>'}).join('')
+  +'<form class="row" data-form="actType" style="margin-top:12px"><input name="n" maxlength="30" placeholder="Nova atividade (ex.: Pilates, Natação)" aria-label="Nova atividade"><button class="btn pri" type="submit">Criar atividade</button></form></section>';
 }
 
 /* ---------- Banheiro ---------- */
@@ -393,19 +422,11 @@ function vSau(){
   const row=a=>'<li class="it'+(a.done?' done':'')+'">'+ck(a.done,'apTgl',a.id,'Marcar '+a.title+' como feito')+'<div class="it-b"><strong>'+esc(a.title)+'</strong><span class="mut">'+ATYPE[a.type]+' · '+esc(fmtShort(a.date))+(a.time?' '+esc(a.time):'')+(a.place?' · '+esc(a.place):'')+'</span></div>'+(!a.done&&a.date<t0?'<span class="tag bad">Atrasado</span>':'')+'<button class="ib x" data-a="apDel" data-id="'+a.id+'" aria-label="Remover '+esc(a.title)+'">×</button></li>';
   return calHTML(ds=>{
     const a=apptList().filter(x=>x.date===ds);const dots=a.map(x=>({c:'var(--ac)',o:!x.done}));
-    const full=S.settings.physioOn&&(S.settings.physio||[]).length&&physioDone(ds)>=(S.settings.physio||[]).length;
+    const full=false;
     return {dots,t:full?'color-mix(in srgb,var(--ac) 16%,transparent)':null};
-  },'<span><b></b>Feito</span><span><b class="o"></b>A fazer</span><span><b class="f" style="background:color-mix(in srgb,var(--ac) 30%,transparent)"></b>Checklist de exercícios completo</span>')
+  },'<span><b></b>Feito</span><span><b class="o"></b>A fazer</span>')
   +'<section class="card">'+dayHead()+'<div class="sub" style="margin-top:0">Neste dia<span class="mut">'+items.length+(items.length===1?' item':' itens')+'</span></div>'+(items.length?'<ul>'+items.map(row).join('')+'</ul>':'<p class="mut">Nada agendado para este dia.</p>')
   +'<div class="sub">Agendar</div><form data-form="appt" class="row"><select name="type" aria-label="Tipo" style="flex:0 0 140px"><option value="exame">Exame</option><option value="consulta">Consulta</option><option value="fisio">Fisioterapia</option></select><input name="title" required maxlength="80" placeholder="Ex.: Hemograma, ortopedista" aria-label="Nome"><input name="date" type="date" required value="'+sel+'" aria-label="Data" style="flex:0 0 150px"><input name="time" type="time" aria-label="Horário" style="flex:0 0 120px"><input name="place" maxlength="80" placeholder="Local (opcional)" aria-label="Local"><button class="btn pri" type="submit">Agendar</button></form></section>'
-  +(S.settings.physioOn?'<section class="card"><div class="sub" style="margin-top:0">'+esc(S.settings.physioName||'Fisioterapia')+'<span class="mut">'+nd+' de '+L.length+(st?' · '+st+(st===1?' dia seguido':' dias seguidos'):'')+'</span></div>'
-  +(L.length?'<ul>'+L.map(e=>'<li class="it'+(ex[e.id]?' done':'')+'">'+ck(ex[e.id],'exTgl',e.id,'Marcar '+e.n+' como feito')+'<div class="it-b"><strong>'+esc(e.n)+'</strong></div><button class="ib x" data-a="exDel" data-id="'+e.id+'" aria-label="Remover exercício '+esc(e.n)+'">×</button></li>').join('')+'</ul>':'<p class="mut">Adicione os exercícios que você precisa fazer.</p>')
-  +'<form class="row" data-form="ex" style="margin-top:6px"><input name="n" maxlength="80" placeholder="Novo exercício" aria-label="Novo exercício"><button class="btn" type="submit">Adicionar</button></form>'
-  +'<div class="sub">Dor ou desconforto hoje<span class="mut">0 sem dor, 10 pior dor</span></div><div class="pain"><input type="range" min="0" max="10" step="1" data-f="pain" value="'+pain+'" aria-label="Dor ou desconforto de 0 a 10"><output id="painv">'+pain+'</output></div>'
-  +'<div class="strip" aria-hidden="true" style="height:48px">'+pb+'</div><p class="note">Últimos 7 dias.</p>'
-  +'<div class="sub">Como foi</div><textarea data-f="pnote" maxlength="300" placeholder="Sensações, evolução, o que melhorou" aria-label="Anotação do dia">'+esc(P0.note||'')+'</textarea>'
-  +'<label class="mut" style="display:block;margin-top:12px">Nome deste checklist<input data-f="physioName" maxlength="40" value="'+esc(S.settings.physioName||'Fisioterapia')+'"></label><button class="btn" data-a="physioOff" style="margin-top:10px">Desativar checklist</button></section>'
-  :'<section class="card"><div class="sub" style="margin-top:0">Checklist de exercícios<span class="mut">Opcional</span></div><p class="mut" style="margin:0 0 10px">Para fisioterapia ou reabilitação de qualquer parte do corpo. Você escolhe o nome e os exercícios.</p><button class="btn" data-a="physioOn">Ativar checklist</button></section>')
   +'<section class="card"><div class="sub" style="margin-top:0">A fazer<span class="mut">'+pend.length+'</span></div>'+(pend.length?'<ul>'+pend.map(row).join('')+'</ul>':'<p class="mut">Nada pendente.</p>')
   +(dn.length?'<div class="sub">Feitos recentemente</div><ul>'+dn.map(row).join('')+'</ul>':'')+'</section>';
 }
@@ -512,6 +533,8 @@ const A={
   medTgl:el=>{const D=dd();D.med=D.med||{};const k=el.dataset.id;if(D.med[k])delete D.med[k];else D.med[k]=sel===today()?nowHM():'1';touch()},
   medAct:el=>{const m=S.meds[el.dataset.id];if(m){m.active=m.active===false;saveMed(m.id)}},
   medDel:el=>{const id=el.dataset.id;delete S.meds[id];saveMed(id)},
+  sxTgl:el=>{const a=(dd().act||[]).find(x=>x.id===el.dataset.s);if(!a)return;a.ex=a.ex||{};const x=a.ex[el.dataset.id]||(a.ex[el.dataset.id]={});x.d=!x.d;if(x.d)a.done=true;touch()},
+  exListDel:el=>{const t=el.dataset.t;S.settings.actEx[t]=(S.settings.actEx[t]||[]).filter(e=>e.id!==el.dataset.id);saveSet()},
   physioOn:()=>{S.settings.physioOn=true;saveSet()},
   physioOff:()=>{S.settings.physioOn=false;saveSet()},
   dados:()=>{$('#bk').value='';$('#bkmsg').textContent='';bkArm=false;$('#bkImp').textContent='Importar texto colado';try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}},
@@ -526,7 +549,7 @@ const A={
     let p;try{p=JSON.parse($('#bk').value)}catch(e){p=null}
     if(!p||typeof p.days!=='object'||!p.days){$('#bkmsg').textContent='Texto inválido. Cole aqui a cópia gerada pelo app.';bkArm=false;return}
     if(!bkArm){bkArm=true;$('#bkImp').textContent='Toque de novo para substituir os dados';$('#bkmsg').textContent='Isto troca todos os dados deste aparelho.';return}
-    S.days=p.days;S.appts=p.appts||{};S.meds=p.meds||{};S.settings=Object.assign({},DEF,p.settings||{});
+    S.days=p.days;S.appts=p.appts||{};S.meds=p.meds||{};S.settings=Object.assign({},DEF,p.settings||{});if(!S.settings.actEx)S.settings.actEx={};
     saveLocal();
     if(dbh){Object.keys(S.days).forEach(k=>q('day',k));Object.keys(S.appts).forEach(k=>q('appt',k));Object.keys(S.meds).forEach(k=>q('med',k));q('set','main')}
     bkArm=false;$('#bkImp').textContent='Importar texto colado';render();A.bkClose();toast('Dados importados');
@@ -541,6 +564,7 @@ const F={
   actType:fd=>{const n=String(fd.get('n')||'').trim();if(!n)return;if(!S.settings.actTypes.includes(n))S.settings.actTypes.push(n);saveSet()},
   poo:fd=>{const D=dd();D.bath=D.bath||{};D.bath.poo=D.bath.poo||[];D.bath.poo.push({id:uid(),t:String(fd.get('t')||'12:00'),b:+fd.get('b'),n:String(fd.get('n')||'').trim()});touch()},
   food:fd=>{const D=dd();D.food=D.food||[];D.food.push({id:uid(),meal:String(fd.get('meal')),text:String(fd.get('text')).trim(),t:String(fd.get('t')||'')});touch()},
+  actEx:fd=>{const t=String(fd.get('type')),n=String(fd.get('n')||'').trim();if(!n)return;S.settings.actEx=S.settings.actEx||{};S.settings.actEx[t]=S.settings.actEx[t]||[];S.settings.actEx[t].push({id:uid(),n});saveSet()},
   ex:fd=>{const n=String(fd.get('n')||'').trim();if(!n)return;S.settings.physio.push({id:uid(),n});saveSet()},
   appt:fd=>{
     const id=uid(),date=String(fd.get('date'));
@@ -566,6 +590,7 @@ document.addEventListener('change',e=>{
     S.settings.waterEvery=+v;lastWater=Date.now();saveSet();
     if(+v){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(_){}toast('Lembrete de água ligado')}
   }
+  else if(k==='sxDet'){const a=(dd().act||[]).find(x=>x.id===el.dataset.s);if(a){a.ex=a.ex||{};(a.ex[el.dataset.id]||(a.ex[el.dataset.id]={})).t=v;saveLocal();q('day',sel)}}
   else if(k==='physioName'){S.settings.physioName=v.trim()||'Fisioterapia';saveSet()}
   else if(k==='cycleLen'){S.settings.cycleLen=Math.min(45,Math.max(21,+v||28));saveSet()}
   else if(k==='cnote'){const D=dd();D.cnote=v;saveLocal();q('day',sel)}
