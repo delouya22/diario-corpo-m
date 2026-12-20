@@ -418,8 +418,8 @@ function vSau(){
   const items=apptList().filter(a=>a.date===sel);
   let pb='';
   for(let i=6;i>=0;i--){const ds=addDays(t0,-i),p=(dayOf(ds).physio||{}).pain;pb+='<div title="'+esc(fmtShort(ds))+'"><i class="'+(p==null?'e':'')+'" style="height:'+(p==null?6:Math.max(6,p*10))+'%"></i>'+parse(ds).getDate()+'</div>'}
-  const pend=apptList().filter(a=>!a.done),dn=apptList().filter(a=>a.done).slice(-5).reverse();
-  const row=a=>'<li class="it'+(a.done?' done':'')+'">'+ck(a.done,'apTgl',a.id,'Marcar '+a.title+' como feito')+'<div class="it-b"><strong>'+esc(a.title)+'</strong><span class="mut">'+ATYPE[a.type]+' · '+esc(fmtShort(a.date))+(a.time?' '+esc(a.time):'')+(a.place?' · '+esc(a.place):'')+'</span></div>'+(!a.done&&a.date<t0?'<span class="tag bad">Atrasado</span>':'')+'<button class="ib x" data-a="apDel" data-id="'+a.id+'" aria-label="Remover '+esc(a.title)+'">×</button></li>';
+  const pend=apptList().filter(a=>!a.done&&a.date),und=apptList().filter(a=>!a.done&&!a.date),dn=apptList().filter(a=>a.done).slice(-5).reverse();
+  const row=a=>'<li class="it'+(a.done?' done':'')+'">'+ck(a.done,'apTgl',a.id,'Marcar '+a.title+' como feito')+'<div class="it-b"><strong>'+esc(a.title)+'</strong><span class="mut">'+ATYPE[a.type]+(a.date?' · '+esc(fmtShort(a.date)):' · sem data')+(a.time?' '+esc(a.time):'')+(a.place?' · '+esc(a.place):'')+(a.note?' · '+esc(a.note):'')+'</span></div>'+(!a.done&&a.date&&a.date<t0?'<span class="tag bad">Atrasado</span>':'')+'<button class="ib x" data-a="apDel" data-id="'+a.id+'" aria-label="Remover '+esc(a.title)+'">×</button></li>';
   return calHTML(ds=>{
     const a=apptList().filter(x=>x.date===ds);const dots=a.map(x=>({c:'var(--ac)',o:!x.done}));
     const full=false;
@@ -427,20 +427,26 @@ function vSau(){
   },'<span><b></b>Feito</span><span><b class="o"></b>A fazer</span>')
   +'<section class="card">'+dayHead()+'<div class="sub" style="margin-top:0">Neste dia<span class="mut">'+items.length+(items.length===1?' item':' itens')+'</span></div>'+(items.length?'<ul>'+items.map(row).join('')+'</ul>':'<p class="mut">Nada agendado para este dia.</p>')
   +'<div class="sub">Agendar</div><form data-form="appt" class="row"><select name="type" aria-label="Tipo" style="flex:0 0 140px"><option value="exame">Exame</option><option value="consulta">Consulta</option><option value="fisio">Fisioterapia</option></select><input name="title" required maxlength="80" placeholder="Ex.: Hemograma, ortopedista" aria-label="Nome"><input name="date" type="date" required value="'+sel+'" aria-label="Data" style="flex:0 0 150px"><input name="time" type="time" aria-label="Horário" style="flex:0 0 120px"><input name="place" maxlength="80" placeholder="Local (opcional)" aria-label="Local"><button class="btn pri" type="submit">Agendar</button></form></section>'
-  +'<section class="card"><div class="sub" style="margin-top:0">A fazer<span class="mut">'+pend.length+'</span></div>'+(pend.length?'<ul>'+pend.map(row).join('')+'</ul>':'<p class="mut">Nada pendente.</p>')
+  +'<section class="card"><div class="sub" style="margin-top:0">Para fazer, ainda sem data<span class="mut">'+und.length+'</span></div><p class="mut" style="margin:0 0 8px">Anote exames e consultas que você precisa marcar. Quando tiver a data, toque em Agendar.</p>'
+  +(und.length?'<ul>'+und.map(a=>'<li class="it" style="flex-wrap:wrap">'+ck(false,'apTgl',a.id,'Marcar '+a.title+' como feito')+'<div class="it-b"><strong>'+esc(a.title)+'</strong><span class="mut">'+ATYPE[a.type]+(a.note?' · '+esc(a.note):'')+'</span></div><button class="ib x" data-a="apDel" data-id="'+a.id+'" aria-label="Remover '+esc(a.title)+'">×</button><details class="tp" style="flex:1 1 100%;border:0;padding:0 0 4px 50px"><summary style="min-height:36px"><span class="tag">Agendar</span></summary><form class="row" data-form="sched"><input type="hidden" name="id" value="'+a.id+'"><input name="date" type="date" required aria-label="Data" style="flex:1 1 140px"><input name="time" type="time" aria-label="Horário" style="flex:0 0 110px"><button class="btn pri" type="submit">Salvar data</button></form></details></li>').join('')+'</ul>':'<p class="mut">Nada anotado ainda.</p>')
+  +'<div class="sub">Anotar para fazer</div><form class="row" data-form="todo"><select name="type" aria-label="Tipo" style="flex:0 0 140px"><option value="exame">Exame</option><option value="consulta">Consulta</option><option value="fisio">Fisioterapia</option></select><input name="title" required maxlength="80" placeholder="Ex.: Hemograma, ressonância do punho" aria-label="O que fazer"><input name="note" maxlength="80" placeholder="Observação (opcional)" aria-label="Observação"><button class="btn pri" type="submit">Anotar</button></form></section>'
+  +'<section class="card"><div class="sub" style="margin-top:0">Agendados<span class="mut">'+pend.length+'</span></div>'+(pend.length?'<ul>'+pend.map(row).join('')+'</ul>':'<p class="mut">Nada agendado.</p>')
   +(dn.length?'<div class="sub">Feitos recentemente</div><ul>'+dn.map(row).join('')+'</ul>':'')+'</section>';
 }
 
 /* ---------- Remédios ---------- */
 const WD=[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6],['Dom',0]];
+function schedOf(m,ds){for(const x of (m.hist||[]))if(ds<=x.to)return x;return m}
+let editMed=null;
 function dosesFor(ds){
   const wd=parse(ds).getDay(),out=[];
   Object.values(S.meds).forEach(m=>{
     if(m.active===false)return;
-    if(m.days&&m.days.length&&!m.days.includes(wd))return;
+    const sc=schedOf(m,ds);
+    if(sc.days&&sc.days.length&&!sc.days.includes(wd))return;
     if(m.end&&ds>m.end)return;
     if(m.start&&ds<m.start)return;
-    (m.times||[]).forEach(t=>out.push({key:m.id+'_'+t.replace(':',''),m,t}));
+    (sc.times||[]).forEach(t=>out.push({key:m.id+'_'+t.replace(':',''),m,t}));
   });
   return out.sort((a,b)=>a.t.localeCompare(b.t));
 }
@@ -453,6 +459,7 @@ function vMed(){
     const tk=takenAt(sel,d.key),late=!tk&&(sel<t0||(sel===t0&&d.t<=nowT));
     return '<li class="it'+(tk?' done':'')+'">'+ck(!!tk,'medTgl',d.key,'Marcar '+d.m.name+' das '+d.t+' como tomado')+'<div class="it-b"><strong>'+esc(d.t)+' · '+esc(d.m.name)+'</strong><span class="mut">'+esc(d.m.dose||'')+(tk&&String(tk).includes(':')?(d.m.dose?' · ':'')+'tomado às '+esc(tk):'')+(d.m.note?' · '+esc(d.m.note):'')+'</span></div>'+(late?'<span class="tag bad">'+(sel<t0?'Não tomado':'Atrasado')+'</span>':'')+'</li>';
   }).join('')+'</ul>':'<p class="mut">Nenhum remédio previsto para este dia.</p>';
+  const em=editMed&&S.meds[editMed]?S.meds[editMed]:null;
   const metas=Object.values(S.meds).sort((a,b)=>a.name.localeCompare(b.name));
   const dsum=m=>(!m.days||!m.days.length||m.days.length===7)?'Todos os dias':WD.filter(w=>m.days.includes(w[1])).map(w=>w[0]).join(', ');
   return calHTML(ds=>{
@@ -461,12 +468,15 @@ function vMed(){
     return {dots:[n===D.length?{c:'var(--ac)'}:{c:ds<t0?'var(--bad)':'var(--ac)',o:true}]};
   },'<span><b></b>Tudo tomado</span><span><b class="o"></b>Pendente</span><span><b class="o" style="box-shadow:inset 0 0 0 1.5px var(--bad)"></b>Dose perdida</span>')
   +'<section class="card">'+dayHead()+list+(t7?'<p class="note">Últimos 7 dias: '+n7+' de '+t7+' doses tomadas.</p>':'')+'</section>'
-  +'<section class="card"><h3>Novo remédio</h3><form data-form="med"><div class="row"><input name="name" required maxlength="60" placeholder="Nome do remédio" aria-label="Nome do remédio"><input name="dose" maxlength="40" placeholder="Dose (ex.: 1 comprimido, 500 mg)" aria-label="Dose"></div>'
-  +'<div class="sub">Horários</div><div class="row"><input name="t1" type="time" value="08:00" aria-label="Horário 1"><input name="t2" type="time" aria-label="Horário 2"><input name="t3" type="time" aria-label="Horário 3"><input name="t4" type="time" aria-label="Horário 4"></div>'
-  +'<div class="sub">Dias da semana</div><div class="bs" style="grid-template-columns:repeat(4,1fr)" role="group" aria-label="Dias da semana">'+WD.map(w=>'<label class="bc k-ac"><input type="checkbox" name="wd" value="'+w[1]+'" checked><span style="justify-content:center">'+w[0]+'</span></label>').join('')+'</div>'
-  +'<div class="row"><label class="mut" style="flex:1 1 150px">Tomar até (opcional)<input name="end" type="date"></label><label class="mut" style="flex:2 1 200px">Observação<input name="note" maxlength="80" placeholder="Ex.: em jejum, após o almoço"></label></div><button class="btn pri" type="submit" style="margin-top:10px;width:100%">Adicionar remédio</button></form></section>'
+  +'<section class="card" id="medForm"><h3>'+(em?'Editar remédio':'Novo remédio')+'</h3><form data-form="med"><input type="hidden" name="id" value="'+(em?em.id:'')+'"><div class="row"><input name="name" required maxlength="60" placeholder="Nome do remédio" aria-label="Nome do remédio" value="'+esc(em?em.name:'')+'"><input name="dose" maxlength="40" placeholder="Dose (ex.: 1 comprimido, 500 mg)" aria-label="Dose" value="'+esc(em?em.dose||'':'')+'"></div>'
+  +'<div class="sub">Horários</div><div class="row">'+[0,1,2,3].map(i=>'<input name="t'+(i+1)+'" type="time" aria-label="Horário '+(i+1)+'" value="'+esc(em?((em.times||[])[i]||''):(i===0?'08:00':''))+'">').join('')+'</div>'
+  +'<div class="sub">Dias da semana</div><div class="bs" style="grid-template-columns:repeat(4,1fr)" role="group" aria-label="Dias da semana">'+WD.map(w=>'<label class="bc k-ac"><input type="checkbox" name="wd" value="'+w[1]+'"'+((!em||!em.days||!em.days.length||em.days.includes(w[1]))?' checked':'')+'><span style="justify-content:center">'+w[0]+'</span></label>').join('')+'</div>'
+  +'<div class="row"><label class="mut" style="flex:1 1 150px">Começa em<input name="start" type="date" value="'+esc(em?(em.start||''):today())+'"></label><label class="mut" style="flex:1 1 150px">Tomar até (opcional)<input name="end" type="date" value="'+esc(em?(em.end||''):'')+'"></label></div>'
+  +'<label class="mut" style="display:block;margin-top:10px">Observação<input name="note" maxlength="80" placeholder="Ex.: em jejum, após o almoço" value="'+esc(em?em.note||'':'')+'"></label>'
+  +(em?'<p class="note">Mudanças de horário e de dias valem a partir de hoje. O histórico dos dias anteriores continua como estava.</p>':'')
+  +'<div class="row" style="margin-top:10px"><button class="btn pri" type="submit" style="flex:1 1 160px">'+(em?'Salvar alterações':'Adicionar remédio')+'</button>'+(em?'<button class="btn" type="button" data-a="medCancel" style="flex:0 0 auto">Cancelar</button>':'')+'</div></form></section>'
   +'<section class="card"><div class="sub" style="margin-top:0">Meus remédios<span class="mut">'+metas.length+'</span></div>'
-  +(metas.length?'<ul>'+metas.map(m=>'<li class="it'+(m.active===false?' done':'')+'">'+ck(m.active!==false,'medAct',m.id,'Remédio em uso: '+m.name)+'<div class="it-b"><strong>'+esc(m.name)+(m.dose?' · '+esc(m.dose):'')+'</strong><span class="mut">'+esc((m.times||[]).join(', '))+' · '+esc(dsum(m))+(m.end?' · até '+esc(pad(parse(m.end).getDate())+'/'+pad(parse(m.end).getMonth()+1)):'')+(m.active===false?' · pausado':'')+'</span></div><button class="ib x" data-a="medDel" data-id="'+m.id+'" aria-label="Remover '+esc(m.name)+'">×</button></li>').join('')+'</ul><p class="note">A caixa marcada significa em uso. Desmarque para pausar sem apagar o histórico.</p>':'<p class="mut">Nenhum remédio cadastrado ainda.</p>')+'</section>';
+  +(metas.length?'<ul>'+metas.map(m=>'<li class="it'+(m.active===false?' done':'')+'">'+ck(m.active!==false,'medAct',m.id,'Remédio em uso: '+m.name)+'<div class="it-b"><strong>'+esc(m.name)+(m.dose?' · '+esc(m.dose):'')+'</strong><span class="mut">'+esc((m.times||[]).join(', '))+' · '+esc(dsum(m))+(m.end?' · até '+esc(pad(parse(m.end).getDate())+'/'+pad(parse(m.end).getMonth()+1)):'')+(m.active===false?' · pausado':'')+'</span></div><button class="btn" style="min-height:36px;padding:4px 12px" data-a="medEdit" data-id="'+m.id+'" aria-label="Editar '+esc(m.name)+'">Editar</button><button class="ib x" data-a="medDel" data-id="'+m.id+'" aria-label="Remover '+esc(m.name)+'">×</button></li>').join('')+'</ul><p class="note">A caixa marcada significa em uso. Desmarque para pausar sem apagar o histórico.</p>':'<p class="mut">Nenhum remédio cadastrado ainda.</p>')+'</section>';
 }
 
 /* ---------- alertas ---------- */
@@ -479,7 +489,7 @@ function alertsHTML(){
       h+='<div class="al"><strong>'+tit+'</strong><p>Beba água agora e ao longo do dia, inclua fibras (mamão, ameixa, aveia, verduras) e faça uma caminhada.'+(hrs>=72?' Se passar de 3 dias ou vier com dor forte, vale conversar com um médico.':'')+'</p><div class="acts"><button class="btn pri" style="--ac:var(--c-ban)" data-a="water1">+ 1 copo de água</button><button class="btn" data-a="go" data-t="banheiro" data-d="'+t0+'">Registrar cocô</button></div></div>';
     }
   }
-  const pend=apptList().filter(a=>!a.done);
+  const pend=apptList().filter(a=>!a.done&&a.date);
   const hoje=pend.filter(a=>a.date===t0),atr=pend.filter(a=>a.date<t0);
   if(hoje.length)h+='<div class="al info"><strong>Hoje na agenda</strong><p>'+hoje.map(a=>esc(a.title)+(a.time?' às '+esc(a.time):'')).join(' · ')+'</p><div class="acts"><button class="btn" data-a="go" data-t="saude" data-d="'+t0+'">Abrir agenda</button></div></div>';
   if(atr.length)h+='<div class="al"><strong>'+atr.length+(atr.length===1?' item atrasado':' itens atrasados')+'</strong><p>'+atr.slice(0,3).map(a=>esc(a.title)+' ('+pad(parse(a.date).getDate())+'/'+pad(parse(a.date).getMonth()+1)+')').join(' · ')+'</p><div class="acts"><button class="btn" data-a="go" data-t="saude" data-d="'+atr[0].date+'">Ver pendências</button></div></div>';
@@ -532,7 +542,9 @@ const A={
   apDel:el=>{const id=el.dataset.id;delete S.appts[id];saveAppt(id)},
   medTgl:el=>{const D=dd();D.med=D.med||{};const k=el.dataset.id;if(D.med[k])delete D.med[k];else D.med[k]=sel===today()?nowHM():'1';touch()},
   medAct:el=>{const m=S.meds[el.dataset.id];if(m){m.active=m.active===false;saveMed(m.id)}},
-  medDel:el=>{const id=el.dataset.id;delete S.meds[id];saveMed(id)},
+  medDel:el=>{const id=el.dataset.id;delete S.meds[id];if(editMed===id)editMed=null;saveMed(id)},
+  medEdit:el=>{editMed=el.dataset.id;render();setTimeout(()=>{const f=$('#medForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})},60)},
+  medCancel:()=>{editMed=null;render()},
   sxTgl:el=>{const a=(dd().act||[]).find(x=>x.id===el.dataset.s);if(!a)return;a.ex=a.ex||{};const x=a.ex[el.dataset.id]||(a.ex[el.dataset.id]={});x.d=!x.d;if(x.d)a.done=true;touch()},
   exListDel:el=>{const t=el.dataset.t;S.settings.actEx[t]=(S.settings.actEx[t]||[]).filter(e=>e.id!==el.dataset.id);saveSet()},
   physioOn:()=>{S.settings.physioOn=true;saveSet()},
@@ -565,6 +577,8 @@ const F={
   poo:fd=>{const D=dd();D.bath=D.bath||{};D.bath.poo=D.bath.poo||[];D.bath.poo.push({id:uid(),t:String(fd.get('t')||'12:00'),b:+fd.get('b'),n:String(fd.get('n')||'').trim()});touch()},
   food:fd=>{const D=dd();D.food=D.food||[];D.food.push({id:uid(),meal:String(fd.get('meal')),text:String(fd.get('text')).trim(),t:String(fd.get('t')||'')});touch()},
   actEx:fd=>{const t=String(fd.get('type')),n=String(fd.get('n')||'').trim();if(!n)return;S.settings.actEx=S.settings.actEx||{};S.settings.actEx[t]=S.settings.actEx[t]||[];S.settings.actEx[t].push({id:uid(),n});saveSet()},
+  todo:fd=>{const id=uid();S.appts[id]={id,type:String(fd.get('type')),title:String(fd.get('title')).trim(),date:'',time:'',place:'',note:String(fd.get('note')||'').trim(),done:false};saveAppt(id);toast('Anotado')},
+  sched:fd=>{const a=S.appts[String(fd.get('id'))];if(!a)return;a.date=String(fd.get('date'));a.time=String(fd.get('time')||'');saveAppt(a.id);toast('Agendado para '+pad(parse(a.date).getDate())+'/'+pad(parse(a.date).getMonth()+1))},
   ex:fd=>{const n=String(fd.get('n')||'').trim();if(!n)return;S.settings.physio.push({id:uid(),n});saveSet()},
   appt:fd=>{
     const id=uid(),date=String(fd.get('date'));
@@ -574,11 +588,17 @@ const F={
   med:fd=>{
     const times=[...new Set(['t1','t2','t3','t4'].map(k=>String(fd.get(k)||'')).filter(Boolean))].sort();
     if(!times.length){toast('Informe pelo menos um horário');return}
-    let days=fd.getAll('wd').map(Number);if(days.length===7)days=[];
     if(!fd.getAll('wd').length){toast('Escolha ao menos um dia da semana');return}
-    const id=uid();
-    S.meds[id]={id,name:String(fd.get('name')).trim(),dose:String(fd.get('dose')||'').trim(),times,days,start:today(),end:String(fd.get('end')||''),note:String(fd.get('note')||'').trim(),active:true};
-    saveMed(id);toast('Remédio adicionado');
+    let days=fd.getAll('wd').map(Number);if(days.length===7)days=[];
+    const f={name:String(fd.get('name')).trim(),dose:String(fd.get('dose')||'').trim(),times,days,start:String(fd.get('start')||'')||today(),end:String(fd.get('end')||''),note:String(fd.get('note')||'').trim()};
+    const eid=String(fd.get('id')||''),old=eid&&S.meds[eid];
+    if(old){
+      const changed=JSON.stringify(old.times||[])!==JSON.stringify(times)||JSON.stringify(old.days||[])!==JSON.stringify(days);
+      if(changed)old.hist=(old.hist||[]).concat({to:addDays(today(),-1),times:old.times||[],days:old.days||[]});
+      Object.assign(old,f);editMed=null;saveMed(old.id);toast('Remédio atualizado');
+    }else{
+      const id=uid();S.meds[id]=Object.assign({id,active:true},f);saveMed(id);toast('Remédio adicionado');
+    }
   }
 };
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const h=F[f.dataset.form];if(h)h(new FormData(f))});
