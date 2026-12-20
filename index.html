@@ -383,6 +383,7 @@ function vBan(){
   +'<section class="card">'+dayHead()+'<div class="tiles"><div class="tile"><span class="mut">Xixi</span><div class="ctl"><button class="ib" data-a="peeM" aria-label="Menos um xixi">−</button><span class="big" aria-live="polite">'+pee+'</span><button class="ib" data-a="peeP" aria-label="Mais um xixi">+</button></div></div><div class="tile"><span class="mut">Cocô</span><div class="ctl"><span class="big">'+poo.length+'</span><span class="mut">'+(poo.length?'registrado':'nenhum')+'</span></div></div></div></section>'
   +'<section class="card"><h3>Registrar cocô</h3><form data-form="poo"><div class="bs" role="radiogroup" aria-label="Tipo do cocô (escala de Bristol)">'+[1,2,3,4,5,6,7].map(i=>'<label class="bc k-'+BR[i][1]+'"><input type="radio" name="b" value="'+i+'" required><span><b>'+i+'</b>'+BR[i][0]+'</span></label>').join('')+'</div><div class="row"><input name="t" type="time" value="'+defT+'" aria-label="Horário" style="flex:0 0 130px"><input name="n" maxlength="80" placeholder="Observação (dor, sangue, esforço...)" aria-label="Observação"><button class="btn pri" type="submit">Registrar</button></div></form><p class="note">Tipos 1 e 2 sugerem intestino preso, 3 e 4 são o ideal, 6 e 7 são muito moles.</p>'
   +(poo.length?'<ul style="margin-top:8px">'+poo.map(p=>'<li class="it"><div class="it-b"><strong>'+esc(p.t||'')+' · Tipo '+p.b+'</strong><span class="mut">'+esc(BR[p.b]?BR[p.b][0]:'')+(p.n?' · '+esc(p.n):'')+'</span></div><button class="ib x" data-a="pooDel" data-id="'+p.id+'" aria-label="Remover registro">×</button></li>').join('')+'</ul>':'')+'</section>'
+  +'<section class="card"><div class="sub" style="margin-top:0">Lembrete para ir ao banheiro<span class="mut">'+(S.settings.pooAt?'Todo dia às '+esc(S.settings.pooAt):'Desligado')+'</span></div><div class="row"><input type="time" data-f="pooAt" value="'+esc(S.settings.pooAt||'')+'" aria-label="Horário do lembrete" style="flex:0 0 140px">'+(S.settings.pooAt?'<button class="btn" data-a="pooOff">Desligar</button>':'')+'</div><p class="note">'+(isNative()?'O lembrete toca todo dia, mesmo com o app fechado.':'O aviso aparece no topo do app e só toca com ele aberto. No iPhone, para avisar com o app fechado, crie também um alarme no app Relógio.')+' Ele só avisa se você ainda não registrou cocô no dia.</p></section>'
   +'<section class="card"><div class="sub" style="margin-top:0">Água<span class="mut">'+w+' de '+goal+' copos</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+goal+'" aria-valuenow="'+Math.min(w,goal)+'"><i style="width:'+Math.min(100,Math.round(w/goal*100))+'%"></i></div><div class="row" style="margin-top:10px"><button class="btn pri" data-a="waterP">+ 1 copo</button><button class="btn" data-a="waterM">− 1 copo</button></div>'
   +'<div class="row" style="margin-top:12px"><label class="mut" style="flex:1 1 140px">Meta de copos por dia<input type="number" min="1" max="30" inputmode="numeric" data-f="waterGoal" value="'+goal+'"></label><label class="mut" style="flex:1 1 160px">Lembrar de beber água<select data-f="waterEvery">'+[[0,'Desligado'],[60,'A cada 1 hora'],[120,'A cada 2 horas'],[180,'A cada 3 horas']].map(o=>'<option value="'+o[0]+'"'+((S.settings.waterEvery||0)===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></div><p class="note">'+(isNative()?'Os lembretes tocam mesmo com o app fechado.':'Neste modo o lembrete só toca com o app aberto. Instalado no celular, o app avisa mesmo fechado.')+'</p></section>'
   +'<section class="card"><h3>O que comi</h3><form class="row" data-form="food"><select name="meal" aria-label="Refeição" style="flex:0 0 150px">'+MEALS.map(m=>'<option>'+m+'</option>').join('')+'</select><input name="text" required maxlength="120" placeholder="Ex.: arroz, feijão, frango, salada" aria-label="Alimentos"><input name="t" type="time" value="'+defT+'" aria-label="Horário" style="flex:0 0 120px"><button class="btn pri" type="submit">Adicionar</button></form>'
@@ -489,6 +490,7 @@ function alertsHTML(){
       h+='<div class="al"><strong>'+tit+'</strong><p>Beba água agora e ao longo do dia, inclua fibras (mamão, ameixa, aveia, verduras) e faça uma caminhada.'+(hrs>=72?' Se passar de 3 dias ou vier com dor forte, vale conversar com um médico.':'')+'</p><div class="acts"><button class="btn pri" style="--ac:var(--c-ban)" data-a="water1">+ 1 copo de água</button><button class="btn" data-a="go" data-t="banheiro" data-d="'+t0+'">Registrar cocô</button></div></div>';
     }
   }
+  if(S.settings.pooAt&&nowHM()>=S.settings.pooAt&&!((dayOf(t0).bath||{}).poo||[]).length&&!(lp&&Math.floor((Date.now()-lp)/36e5)>=24))h+='<div class="al info"><strong>Hora de ir ao banheiro</strong><p>Ainda sem cocô hoje. Tente agora e beba um copo de água.</p><div class="acts"><button class="btn" data-a="water1">+ 1 copo</button><button class="btn" data-a="go" data-t="banheiro" data-d="'+t0+'">Registrar cocô</button></div></div>';
   const pend=apptList().filter(a=>!a.done&&a.date);
   const hoje=pend.filter(a=>a.date===t0),atr=pend.filter(a=>a.date<t0);
   if(hoje.length)h+='<div class="al info"><strong>Hoje na agenda</strong><p>'+hoje.map(a=>esc(a.title)+(a.time?' às '+esc(a.time):'')).join(' · ')+'</p><div class="acts"><button class="btn" data-a="go" data-t="saude" data-d="'+t0+'">Abrir agenda</button></div></div>';
@@ -545,6 +547,7 @@ const A={
   medDel:el=>{const id=el.dataset.id;delete S.meds[id];if(editMed===id)editMed=null;saveMed(id)},
   medEdit:el=>{editMed=el.dataset.id;render();setTimeout(()=>{const f=$('#medForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})},60)},
   medCancel:()=>{editMed=null;render()},
+  pooOff:()=>{S.settings.pooAt='';saveSet()},
   sxTgl:el=>{const a=(dd().act||[]).find(x=>x.id===el.dataset.s);if(!a)return;a.ex=a.ex||{};const x=a.ex[el.dataset.id]||(a.ex[el.dataset.id]={});x.d=!x.d;if(x.d)a.done=true;touch()},
   exListDel:el=>{const t=el.dataset.t;S.settings.actEx[t]=(S.settings.actEx[t]||[]).filter(e=>e.id!==el.dataset.id);saveSet()},
   physioOn:()=>{S.settings.physioOn=true;saveSet()},
@@ -611,6 +614,7 @@ document.addEventListener('change',e=>{
     if(+v){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(_){}toast('Lembrete de água ligado')}
   }
   else if(k==='sxDet'){const a=(dd().act||[]).find(x=>x.id===el.dataset.s);if(a){a.ex=a.ex||{};(a.ex[el.dataset.id]||(a.ex[el.dataset.id]={})).t=v;saveLocal();q('day',sel)}}
+  else if(k==='pooAt'){S.settings.pooAt=v;saveSet()}
   else if(k==='physioName'){S.settings.physioName=v.trim()||'Fisioterapia';saveSet()}
   else if(k==='cycleLen'){S.settings.cycleLen=Math.min(45,Math.max(21,+v||28));saveSet()}
   else if(k==='cnote'){const D=dd();D.cnote=v;saveLocal();q('day',sel)}
@@ -634,6 +638,10 @@ setInterval(()=>{
 const remd=new Set();
 setInterval(()=>{
   const t0=today(),[H,M]=nowHM().split(':').map(Number);
+  if(S.settings.pooAt&&!isNative()){
+    const [ph,pm]=S.settings.pooAt.split(':').map(Number),late=(H*60+M)-(ph*60+pm),k='poo'+t0;
+    if(late>=0&&late<=120&&!remd.has(k)&&!((dayOf(t0).bath||{}).poo||[]).length){remd.add(k);remind('Hora de tentar ir ao banheiro. Um copo de água antes ajuda.')}
+  }
   dosesFor(t0).forEach(d=>{
     const k=t0+d.key;if(remd.has(k)||takenAt(t0,d.key)||isNative())return;
     const [h,m]=d.t.split(':').map(Number),late=(H*60+M)-(h*60+m);
@@ -673,6 +681,7 @@ async function doSched(){
     });
     const lp=lastPooTs();
     if(lp)[24,48].forEach(hh=>{const at=new Date(lp.getTime()+hh*36e5);if(at>now)add(hh===24?'Faz 1 dia sem cocô':'Faz 2 dias sem cocô','Beba água, coma fibras (mamão, ameixa, aveia) e caminhe um pouco.',{at,allowWhileIdle:true})});
+    if(S.settings.pooAt){const [ph,pm]=S.settings.pooAt.split(':').map(Number);add('Hora de ir ao banheiro','Tente agora. Um copo de água ajuda.',{on:{hour:ph,minute:pm},allowWhileIdle:true})}
     const ev=S.settings.waterEvery;
     if(ev)for(let hr=8;hr<=21;hr+=Math.max(1,ev/60))add('Hora de beber água','Um copo agora ajuda.',{on:{hour:Math.floor(hr),minute:0},allowWhileIdle:true});
     if(out.length)await LN.schedule({notifications:out});
@@ -683,7 +692,24 @@ window.addEventListener('hashchange',()=>{const t=(location.hash||'').slice(1);i
 render();
 initDb();
 schedNative();
-try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+/* atualização automática: pega a versão nova do index sempre que o app abre ou volta ao primeiro plano */
+try{
+  if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+    const had=!!navigator.serviceWorker.controller;let rl=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+      let tag=null;
+      const chk=async()=>{
+        try{reg.update().catch(()=>{});
+          const r=await fetch('index.html',{cache:'no-cache'});const t=r.headers.get('etag')||r.headers.get('last-modified');
+          if(t){if(tag&&t!==tag){const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName)){rl=true;location.reload();return}}tag=t}
+        }catch(e){}
+      };
+      chk();
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
+    }).catch(()=>{});
+  }
+}catch(e){}
 </script>
 </body>
 </html>
