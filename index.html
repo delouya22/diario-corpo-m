@@ -438,7 +438,55 @@ function vSau(){
 /* ---------- Remédios ---------- */
 const WD=[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6],['Dom',0]];
 function schedOf(m,ds){for(const x of (m.hist||[]))if(ds<=x.to)return x;return m}
-let editMed=null;
+let editMed=null,editT=null;
+/* muda horários/dias a partir de hoje, preservando o histórico e o que já foi marcado hoje */
+function reschedule(m,times,days){
+  const oldT=m.times||[];
+  if(JSON.stringify(oldT)===JSON.stringify(times)&&JSON.stringify(m.days||[])===JSON.stringify(days))return;
+  m.hist=(m.hist||[]).concat({to:addDays(today(),-1),times:oldT,days:m.days||[]});
+  const mk=(S.days[today()]||{}).med,gone=oldT.filter(t=>!times.includes(t)),novo=times.filter(t=>!oldT.includes(t));
+  if(mk&&gone.length===1&&novo.length===1){
+    const a=m.id+'_'+gone[0].replace(':',''),b=m.id+'_'+novo[0].replace(':','');
+    if(mk[a]){mk[b]=mk[a];delete mk[a];q('day',today())}
+  }
+  m.times=times;m.days=days;
+}
+/* arquivo de calendário com repetição e alarme: toca mesmo com o app fechado */
+function icsMeds(){
+  const BY=['SU','MO','TU','WE','TH','FR','SA'],t0=today(),ev=[];
+  const txt=v=>String(v).replace(/\\/g,'\\\\').replace(/([;,])/g,'\\$1').replace(/\r?\n/g,'\\n');
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const dt=(ds,t)=>ds.replace(/-/g,'')+'T'+t.replace(':','')+'00';
+  Object.values(S.meds).forEach(m=>{
+    if(m.active===false||(m.end&&m.end<t0))return;
+    const wd=(m.days||[]).length&&m.days.length<7?m.days:null;
+    let first=m.start&&m.start>t0?m.start:t0;
+    if(wd)while(!wd.includes(parse(first).getDay()))first=addDays(first,1);
+    if(m.end&&first>m.end)return;
+    const title=txt('Remédio: '+m.name+(m.dose?' ('+m.dose+')':''));
+    (m.times||[]).forEach(t=>{
+      ev.push('BEGIN:VEVENT','UID:'+m.id+'-'+t.replace(':','')+'@diario-do-corpo','DTSTAMP:'+stamp,'DTSTART:'+dt(first,t),'DURATION:PT10M',
+        'RRULE:FREQ='+(wd?'WEEKLY;BYDAY='+wd.map(d=>BY[d]).join(','):'DAILY')+(m.end?';UNTIL='+dt(m.end,'23:59'):''),
+        'SUMMARY:'+title);
+      if(m.note)ev.push('DESCRIPTION:'+txt(m.note));
+      ev.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:PT0S','END:VALARM','END:VEVENT');
+    });
+  });
+  return ev.length?['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Diario do corpo//PT-BR','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR',''].join('\r\n'):'';
+}
+function baixarAlarmes(){
+  const c=icsMeds();if(!c){toast('Nenhum remédio em uso para colocar no calendário');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/calendar;charset=utf-8'}));a.download='remedios.ics';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  toast('Abra o arquivo remedios.ics e adicione ao calendário');
+}
+async function ativarAvisos(){
+  try{
+    if(!window.Notification){toast('Este navegador não permite notificações');return}
+    const p=await Notification.requestPermission();
+    toast(p==='granted'?'Notificações ligadas (com o app aberto)':'Notificações bloqueadas. Libere nas configurações do navegador');
+  }catch(e){toast('Não foi possível ligar as notificações')}
+}
 function dosesFor(ds){
   const wd=parse(ds).getDay(),out=[];
   Object.values(S.meds).forEach(m=>{
@@ -458,7 +506,10 @@ function vMed(){
   for(let i=0;i<7;i++){const d=addDays(t0,-i);dosesFor(d).forEach(x=>{t7++;if(takenAt(d,x.key))n7++})}
   const list=L.length?'<ul>'+L.map(d=>{
     const tk=takenAt(sel,d.key),late=!tk&&(sel<t0||(sel===t0&&d.t<=nowT));
-    return '<li class="it'+(tk?' done':'')+'">'+ck(!!tk,'medTgl',d.key,'Marcar '+d.m.name+' das '+d.t+' como tomado')+'<div class="it-b"><strong>'+esc(d.t)+' · '+esc(d.m.name)+'</strong><span class="mut">'+esc(d.m.dose||'')+(tk&&String(tk).includes(':')?(d.m.dose?' · ':'')+'tomado às '+esc(tk):'')+(d.m.note?' · '+esc(d.m.note):'')+'</span></div>'+(late?'<span class="tag bad">'+(sel<t0?'Não tomado':'Atrasado')+'</span>':'')+'</li>';
+    return '<li class="it'+(tk?' done':'')+'" style="flex-wrap:wrap">'+ck(!!tk,'medTgl',d.key,'Marcar '+d.m.name+' das '+d.t+' como tomado')+'<div class="it-b"><strong>'+esc(d.t)+' · '+esc(d.m.name)+'</strong><span class="mut">'+esc(d.m.dose||'')+(tk&&String(tk).includes(':')?(d.m.dose?' · ':'')+'tomado às '+esc(tk):'')+(d.m.note?' · '+esc(d.m.note):'')+'</span></div>'+(late?'<span class="tag bad">'+(sel<t0?'Não tomado':'Atrasado')+'</span>':'')
+      +(sel>=t0?'<button class="btn" type="button" style="min-height:36px;padding:4px 10px" data-a="medTime" data-id="'+d.key+'" aria-label="Mudar horário de '+esc(d.m.name)+' das '+d.t+'">Horário</button>':'')
+      +(editT===d.key?'<div class="row" style="flex:1 0 100%;margin-top:8px"><input id="newT" type="time" value="'+esc(d.t)+'" aria-label="Novo horário" style="flex:1 1 110px"><button class="btn pri" type="button" data-a="medTimeSave" data-id="'+d.key+'">Salvar para todos os dias</button><button class="btn" type="button" data-a="medTimeCancel">Cancelar</button></div>':'')
+      +'</li>';
   }).join('')+'</ul>':'<p class="mut">Nenhum remédio previsto para este dia.</p>';
   const em=editMed&&S.meds[editMed]?S.meds[editMed]:null;
   const metas=Object.values(S.meds).sort((a,b)=>a.name.localeCompare(b.name));
@@ -469,6 +520,7 @@ function vMed(){
     return {dots:[n===D.length?{c:'var(--ac)'}:{c:ds<t0?'var(--bad)':'var(--ac)',o:true}]};
   },'<span><b></b>Tudo tomado</span><span><b class="o"></b>Pendente</span><span><b class="o" style="box-shadow:inset 0 0 0 1.5px var(--bad)"></b>Dose perdida</span>')
   +'<section class="card">'+dayHead()+list+(t7?'<p class="note">Últimos 7 dias: '+n7+' de '+t7+' doses tomadas.</p>':'')+'</section>'
+  +'<section class="card"><div class="sub" style="margin-top:0">Alarme no celular</div><p class="note">Coloca os remédios em uso no calendário do celular, que avisa na hora mesmo com o app fechado. Se mudar um horário, apague os eventos antigos e adicione de novo.</p><div class="row" style="margin-top:10px"><button class="btn pri" type="button" data-a="medIcs" style="flex:1 1 180px">Adicionar ao calendário</button><button class="btn" type="button" data-a="medNotif" style="flex:1 1 160px">Ligar notificações</button></div></section>'
   +'<section class="card" id="medForm"><h3>'+(em?'Editar remédio':'Novo remédio')+'</h3><form data-form="med"><input type="hidden" name="id" value="'+(em?em.id:'')+'"><div class="row"><input name="name" required maxlength="60" placeholder="Nome do remédio" aria-label="Nome do remédio" value="'+esc(em?em.name:'')+'"><input name="dose" maxlength="40" placeholder="Dose (ex.: 1 comprimido, 500 mg)" aria-label="Dose" value="'+esc(em?em.dose||'':'')+'"></div>'
   +'<div class="sub">Horários</div><div class="row">'+[0,1,2,3].map(i=>'<input name="t'+(i+1)+'" type="time" aria-label="Horário '+(i+1)+'" value="'+esc(em?((em.times||[])[i]||''):(i===0?'08:00':''))+'">').join('')+'</div>'
   +'<div class="sub">Dias da semana</div><div class="bs" style="grid-template-columns:repeat(4,1fr)" role="group" aria-label="Dias da semana">'+WD.map(w=>'<label class="bc k-ac"><input type="checkbox" name="wd" value="'+w[1]+'"'+((!em||!em.days||!em.days.length||em.days.includes(w[1]))?' checked':'')+'><span style="justify-content:center">'+w[0]+'</span></label>').join('')+'</div>'
@@ -547,6 +599,18 @@ const A={
   medDel:el=>{const id=el.dataset.id;delete S.meds[id];if(editMed===id)editMed=null;saveMed(id)},
   medEdit:el=>{editMed=el.dataset.id;render();setTimeout(()=>{const f=$('#medForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})},60)},
   medCancel:()=>{editMed=null;render()},
+  medTime:el=>{editT=editT===el.dataset.id?null:el.dataset.id;render()},
+  medTimeCancel:()=>{editT=null;render()},
+  medTimeSave:el=>{
+    const [id,hm]=el.dataset.id.split('_'),m=S.meds[id],v=$('#newT').value;if(!m)return;
+    if(!v){toast('Informe o horário');return}
+    const old=hm.slice(0,2)+':'+hm.slice(2);
+    if(v!==old&&(m.times||[]).includes(v)){toast('Esse remédio já tem uma dose nesse horário');return}
+    editT=null;reschedule(m,m.times.map(t=>t===old?v:t).sort(),m.days||[]);saveMed(id);
+    if(v!==old)toast('Horário atualizado. Refaça o alarme no calendário');
+  },
+  medIcs:()=>baixarAlarmes(),
+  medNotif:()=>ativarAvisos(),
   pooOff:()=>{S.settings.pooAt='';saveSet()},
   sxTgl:el=>{const a=(dd().act||[]).find(x=>x.id===el.dataset.s);if(!a)return;a.ex=a.ex||{};const x=a.ex[el.dataset.id]||(a.ex[el.dataset.id]={});x.d=!x.d;if(x.d)a.done=true;touch()},
   exListDel:el=>{const t=el.dataset.t;S.settings.actEx[t]=(S.settings.actEx[t]||[]).filter(e=>e.id!==el.dataset.id);saveSet()},
@@ -596,8 +660,7 @@ const F={
     const f={name:String(fd.get('name')).trim(),dose:String(fd.get('dose')||'').trim(),times,days,start:String(fd.get('start')||'')||today(),end:String(fd.get('end')||''),note:String(fd.get('note')||'').trim()};
     const eid=String(fd.get('id')||''),old=eid&&S.meds[eid];
     if(old){
-      const changed=JSON.stringify(old.times||[])!==JSON.stringify(times)||JSON.stringify(old.days||[])!==JSON.stringify(days);
-      if(changed)old.hist=(old.hist||[]).concat({to:addDays(today(),-1),times:old.times||[],days:old.days||[]});
+      reschedule(old,times,days);
       Object.assign(old,f);editMed=null;saveMed(old.id);toast('Remédio atualizado');
     }else{
       const id=uid();S.meds[id]=Object.assign({id,active:true},f);saveMed(id);toast('Remédio adicionado');
@@ -627,7 +690,10 @@ document.addEventListener('input',e=>{const el=e.target.closest('[data-f="pain"]
 function remind(msg){
   toast(msg);
   try{if(navigator.vibrate)navigator.vibrate(200)}catch(_){}
-  try{if(window.Notification&&Notification.permission==='granted')new Notification('Diário do corpo',{body:msg})}catch(_){}
+  try{if(window.Notification&&Notification.permission==='granted'){
+    const plain=()=>{try{new Notification('Diário do corpo',{body:msg})}catch(_){}};
+    if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification('Diário do corpo',{body:msg})).catch(plain);else plain();
+  }}catch(_){}
 }
 setInterval(()=>{
   const ev=S.settings.waterEvery;if(!ev||isNative())return;
